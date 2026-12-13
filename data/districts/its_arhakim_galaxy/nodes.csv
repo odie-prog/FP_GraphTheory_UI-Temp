@@ -1,0 +1,18 @@
+id,name,type,subtype,lat,lon,build_cost
+N1,Parkiran Pertamina,green_hub,leisure=park,-7.284212,112.79172,0.0
+N2,Taman Alumni ITS,green_hub,leisure=park,-7.280684,112.79209,0.0
+N3,Park 3,green_hub,leisure=park,-7.276578,112.793326,0.0
+N4,Park 4,green_hub,leisure=park,-7.279273,112.790418,0.0
+N5,Park 5,green_hub,leisure=park,-7.290933,112.77915,0.0
+N6,Galaxy Mall,indoor_hub,shop=mall,-7.275862,112.781536,0.0
+N7,Perpustakaan BPPNFI Kemendik ud Regional 4,indoor_hub,amenity=library,-7.288471,112.785243,0.0
+N8,Hypermart,indoor_hub,shop=supermarket,-7.289563,112.7868,0.0
+N9,Superindo Kertajaya,indoor_hub,shop=supermarket,-7.280671,112.78173,0.0
+N10,Apartemen Puncak Kertajaya A,indoor_hub,highway=bus_stop,-7.287727,112.787476,0.0
+N11,Convention Hall ARH,indoor_hub,highway=bus_stop,-7.289589,112.784054,0.0
+N12,KONI MERR,indoor_hub,highway=bus_stop,-7.27963,112.78071,0.0
+N13,Kopertis,indoor_hub,highway=bus_stop,-7.28854,112.780849,0.0
+N14,Medical Center ITS,indoor_hub,highway=bus_stop,-7.290587,112.793221,0.0
+C1,Candidate Pocket Park 1,candidate_park,candidate_very_hot,-7.289472,112.781774,120.0
+C2,Candidate Pocket Park 2,candidate_park,candidate_very_hot,-7.277216,112.781058,120.0
+C3,Candidate Pocket Park 3,candidate_park,candidate_very_hot,-7.282602,112.78183,120.0

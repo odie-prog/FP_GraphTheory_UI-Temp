@@ -1,0 +1,16 @@
+id,name,type,subtype,lat,lon,build_cost
+N1,GREEN SCHOOL,green_hub,leisure=park,-7.321196,112.780299,0.0
+N2,Taman Kunang Kunang,green_hub,leisure=park,-7.318435,112.784102,0.0
+N3,Park 3,green_hub,leisure=park,-7.312708,112.782916,0.0
+N4,Perpustakaan Universitas Surabaya,indoor_hub,amenity=library,-7.320212,112.768272,0.0
+N5,Carrefour,indoor_hub,shop=supermarket,-7.320704,112.770725,0.0
+N6,Super Indo,indoor_hub,shop=supermarket,-7.314272,112.781076,0.0
+N7,DINAMIKA,indoor_hub,highway=bus_stop,-7.311992,112.780799,0.0
+N8,Kedung Asem Masjid A,indoor_hub,highway=bus_stop,-7.319233,112.776151,0.0
+N9,Kedung Baruk Gang Patung A,indoor_hub,highway=bus_stop,-7.315849,112.775914,0.0
+N10,Kelurahan Penjaringan Sari,indoor_hub,highway=bus_stop,-7.314851,112.784166,0.0
+N11,Kendalsari 1A,indoor_hub,highway=bus_stop,-7.31298,112.784795,0.0
+N12,Kendalsari 2A,indoor_hub,highway=bus_stop,-7.312813,112.786745,0.0
+C1,Candidate Pocket Park 1,candidate_park,candidate_very_hot,-7.320742,112.777226,120.0
+C2,Candidate Pocket Park 2,candidate_park,candidate_very_hot,-7.313809,112.77497,120.0
+C3,Candidate Pocket Park 3,candidate_park,candidate_very_hot,-7.323216,112.779285,120.0

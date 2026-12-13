@@ -6,9 +6,17 @@ Every district graph is evaluated over its mandatory cooling hubs (`indoor_hub` 
 
 | District | Mandatory Hubs (`|V|`) | Total Nodes (incl. Candidates) | Edges (`|E|`) | MST Edges (`|V|-1`) | Pre-Shaded in MST (`w=0`) | Kruskal Cost | Prim Cost | NetworkX Cost | Budget Limit (+15%) | Kruskal Avg (ms) | Prim Avg (ms) | Parity |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| `its_biologi` (Kampus ITS - Dept. Biologi) | 15 | 18 | 46 | 14 | 6 | 6655.10 | 6655.10 | 6655.10 | 7653.36 | 0.0156 | 0.0132 | PASS |
-| `tunjungan_genteng` (Tunjungan - Genteng CBD) | 16 | 19 | 45 | 15 | 11 | 3058.96 | 3058.96 | 3058.96 | 3517.80 | 0.0136 | 0.0135 | PASS |
-| `darmo_bungkul` (Darmo - Taman Bungkul) | 16 | 19 | 48 | 15 | 7 | 4366.64 | 4366.64 | 4366.64 | 5021.64 | 0.0145 | 0.0141 | PASS |
+| `its_biologi` (Kampus ITS - Dept. Biologi) | 15 | 18 | 46 | 14 | 6 | 6655.10 | 6655.10 | 6655.10 | 7653.36 | 0.0152 | 0.0131 | PASS |
+| `tunjungan_genteng` (Tunjungan - Genteng CBD) | 16 | 19 | 45 | 15 | 11 | 3058.96 | 3058.96 | 3058.96 | 3517.80 | 0.0134 | 0.0123 | PASS |
+| `darmo_bungkul` (Darmo - Taman Bungkul) | 16 | 19 | 48 | 15 | 7 | 4366.64 | 4366.64 | 4366.64 | 5021.64 | 0.0152 | 0.0138 | PASS |
+| `gubeng_unair` (Gubeng - Kampus B UNAIR) | 14 | 17 | 48 | 13 | 6 | 6598.51 | 6598.51 | 6598.51 | 7588.29 | 0.0134 | 0.0130 | PASS |
+| `its_arhakim_galaxy` (ITS Barat - Bundaran ITS & Galaxy) | 14 | 17 | 42 | 13 | 3 | 8088.13 | 8088.13 | 8088.13 | 9301.35 | 0.0129 | 0.0117 | PASS |
+| `its_informatika` (ITS - Teknik Informatika (FTEIC)) | 13 | 16 | 39 | 12 | 9 | 2708.69 | 2708.69 | 2708.69 | 3114.99 | 0.0134 | 0.0115 | PASS |
+| `its_keputih_harmoni` (ITS Selatan - Keputih & Taman Harmoni) | 14 | 17 | 45 | 13 | 6 | 3697.59 | 3697.59 | 3697.59 | 4252.23 | 0.0139 | 0.0129 | PASS |
+| `its_pens_sutorejo` (ITS Utara - PENS, PPNS & Sutorejo) | 12 | 15 | 43 | 11 | 4 | 7251.82 | 7251.82 | 7251.82 | 8339.59 | 0.0125 | 0.0116 | PASS |
+| `kedung_baruk_rungkut` (Kedung Baruk - Rungkut) | 12 | 15 | 38 | 11 | 3 | 7859.44 | 7859.44 | 7859.44 | 9038.36 | 0.0101 | 0.0090 | PASS |
+| `pakuwon_mulyorejo` (Pakuwon City - Mulyorejo) | 13 | 16 | 41 | 12 | 8 | 3372.66 | 3372.66 | 3372.66 | 3878.56 | 0.0110 | 0.0108 | PASS |
+| `wonokromo_royal` (Wonokromo - Royal Plaza) | 14 | 17 | 48 | 13 | 7 | 4169.39 | 4169.39 | 4169.39 | 4794.80 | 0.0149 | 0.0133 | PASS |
 
 ### Complexity Analysis
 - **Kruskal's (`src/mst_engine.py`)**: $O(|E| \log |E|)$ edge sort plus $O(|E| \cdot \alpha(|V|))$ Union-Find operations with path compression and union by rank.
@@ -51,3 +59,9 @@ Every district graph is evaluated over its mandatory cooling hubs (`indoor_hub` 
   - Player `total_cost` (spiked edge weights + `C1` build cost): `7214.82`
   - `is_fully_connected`: `True`
   - `efficiency_score`: `100.00%`
+
+### Case 5: Pre-Shaded (`w = 0`) Free Loop Non-Penalty (`tunjungan_genteng`)
+- **Input**: Auto-selected all 15 pre-shaded (`w = 0.0`) corridors between mandatory hubs on `tunjungan_genteng` (`Spent: 0.00`).
+- **Observed Output**:
+  - `total_cost`: `0.00`
+  - `redundant_cycle_edges`: `[]` (free canopy loops are excluded from wasted-budget cycle penalties)

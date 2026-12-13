@@ -1,0 +1,17 @@
+id,name,type,subtype,lat,lon,build_cost
+N1,Dept. Teknik Informatika ITS,indoor_hub,amenity=university,-7.2796,112.7975,0.0
+N2,Gedung Tower 2 ITS (FTEIC),indoor_hub,amenity=university,-7.28105,112.7968,0.0
+N3,Pakuwon City,green_hub,leisure=park,-7.276978,112.803208,0.0
+N4,Parkiran Pertamina,green_hub,leisure=park,-7.284212,112.79172,0.0
+N5,Red Square,green_hub,leisure=park,-7.276605,112.79388,0.0
+N6,Taman Alumni ITS,green_hub,leisure=park,-7.280684,112.79209,0.0
+N7,Taman BAAK-ITS,green_hub,leisure=park,-7.282953,112.794266,0.0
+N8,Taman Perkapalan,green_hub,leisure=park,-7.282458,112.795855,0.0
+N9,Perpustakaan PPNS,indoor_hub,amenity=library,-7.278916,112.794635,0.0
+N10,Bundaran ITS,indoor_hub,highway=bus_stop,-7.279263,112.789613,0.0
+N11,Laguna,indoor_hub,highway=bus_stop,-7.275351,112.801327,0.0
+N12,PENS B,indoor_hub,highway=bus_stop,-7.275587,112.793166,0.0
+N13,Mexicola,indoor_hub,amenity=cafe,-7.280179,112.804575,0.0
+C1,Candidate Pocket Park 1,candidate_park,candidate_very_hot,-7.276997,112.800913,120.0
+C2,Candidate Pocket Park 2,candidate_park,candidate_very_hot,-7.279699,112.799588,120.0
+C3,Candidate Pocket Park 3,candidate_park,candidate_very_hot,-7.282382,112.802769,120.0

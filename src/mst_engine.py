@@ -187,6 +187,7 @@ def evaluate_player_plan(
     edge_cost = 0.0
     redundant_cycle_edges = []
     seen_selected = set()
+    valid_selected = []
 
     for eid in (selected_edges or []):
         if eid in seen_selected or eid in blocked_set or eid not in edge_by_id:
@@ -195,9 +196,19 @@ def evaluate_player_plan(
         e = edge_by_id[eid]
         if e["u"] not in active_set or e["v"] not in active_set:
             continue
+        valid_selected.append(e)
+
+    # Process free pre-shaded edges first so existing shaded loops never count as wasted paid cycles.
+    free_edges = [e for e in valid_selected if e["weight"] == 0.0]
+    paid_edges = [e for e in valid_selected if e["weight"] > 0.0]
+
+    for e in free_edges:
+        dsu.union(e["u"], e["v"])
+
+    for e in paid_edges:
         edge_cost += e["weight"]
         if not dsu.union(e["u"], e["v"]):
-            redundant_cycle_edges.append(eid)
+            redundant_cycle_edges.append(e["id"])
 
     total_cost = round(edge_cost + park_cost, 2)
 

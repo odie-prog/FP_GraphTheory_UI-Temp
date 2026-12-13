@@ -1,0 +1,18 @@
+id,name,type,subtype,lat,lon,build_cost
+N1,Lapjo FEB,green_hub,leisure=park,-7.27104,112.757877,0.0
+N2,Lapjo FISIP,green_hub,leisure=park,-7.272111,112.759073,0.0
+N3,Taman AG Pringgodigdo,green_hub,leisure=park,-7.272425,112.757311,0.0
+N4,Taman Karang Wismo,green_hub,leisure=park,-7.275693,112.759319,0.0
+N5,Taman Lansia,green_hub,leisure=park,-7.271072,112.750198,0.0
+N6,BTPN Kertajaya A,indoor_hub,highway=bus_stop,-7.277717,112.751666,0.0
+N7,Banda A,indoor_hub,highway=bus_stop,-7.2679,112.751571,0.0
+N8,Biliton 1,indoor_hub,highway=bus_stop,-7.273235,112.750057,0.0
+N9,Grand City,indoor_hub,highway=bus_stop,-7.262829,112.750312,0.0
+N10,Gubeng Airlangga,indoor_hub,highway=bus_stop,-7.273489,112.75624,0.0
+N11,Kalidami A,indoor_hub,highway=bus_stop,-7.274647,112.762316,0.0
+N12,Karang Menjangan A,indoor_hub,highway=bus_stop,-7.26991,112.760655,0.0
+N13,Kedung Tarukan A,indoor_hub,highway=bus_stop,-7.265832,112.762009,0.0
+N14,Kertajaya Masjid B,indoor_hub,highway=bus_stop,-7.277879,112.754341,0.0
+C1,Candidate Pocket Park 1,candidate_park,candidate_very_hot,-7.273336,112.759687,120.0
+C2,Candidate Pocket Park 2,candidate_park,candidate_very_hot,-7.269016,112.756535,120.0
+C3,Candidate Pocket Park 3,candidate_park,candidate_very_hot,-7.266137,112.760774,120.0

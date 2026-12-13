@@ -1,4 +1,4 @@
-"""Spatial-join ITS UHI/HVI GeoJSONs to Surabaya OSM data and export 3 playable districts."""
+"""Spatial-join ITS UHI/HVI GeoJSONs to Surabaya OSM data and export playable districts."""
 
 import json
 import os
@@ -64,6 +64,102 @@ DISTRICT_SPECS = [
         "max_green": 6,
         "num_candidates": 3,
         "min_spacing_m": 160.0,
+    },
+    {
+        "district_id": "kedung_baruk_rungkut",
+        "name": "Kedung Baruk - Rungkut",
+        "bbox": (-7.3260, -7.3080, 112.7680, 112.7880),
+        "center": [-7.3170, 112.7780],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 160.0,
+    },
+    {
+        "district_id": "gubeng_unair",
+        "name": "Gubeng - Kampus B UNAIR",
+        "bbox": (-7.2780, -7.2620, 112.7500, 112.7680),
+        "center": [-7.2700, 112.7590],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 160.0,
+    },
+    {
+        "district_id": "wonokromo_royal",
+        "name": "Wonokromo - Royal Plaza",
+        "bbox": (-7.3140, -7.2980, 112.7280, 112.7450),
+        "center": [-7.3060, 112.7365],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 160.0,
+    },
+    {
+        "district_id": "pakuwon_mulyorejo",
+        "name": "Pakuwon City - Mulyorejo",
+        "bbox": (-7.2780, -7.2620, 112.7960, 112.8140),
+        "center": [-7.2700, 112.8050],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 160.0,
+    },
+    {
+        "district_id": "its_informatika",
+        "name": "ITS - Teknik Informatika (FTEIC)",
+        "bbox": (-7.2845, -7.2745, 112.7890, 112.8050),
+        "center": [-7.2796, 112.7975],
+        "max_indoor": 9,
+        "max_green": 6,
+        "num_candidates": 3,
+        "min_spacing_m": 135.0,
+        "extra_hubs": [
+            {
+                "name": "Dept. Teknik Informatika ITS",
+                "type": "indoor_hub",
+                "subtype": "amenity=university",
+                "lat": -7.27960,
+                "lon": 112.79750,
+            },
+            {
+                "name": "Gedung Tower 2 ITS (FTEIC)",
+                "type": "indoor_hub",
+                "subtype": "amenity=university",
+                "lat": -7.28105,
+                "lon": 112.79680,
+            },
+        ],
+    },
+    {
+        "district_id": "its_pens_sutorejo",
+        "name": "ITS Utara - PENS, PPNS & Sutorejo",
+        "bbox": (-7.2805, -7.2660, 112.7880, 112.8035),
+        "center": [-7.2735, 112.7955],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 150.0,
+    },
+    {
+        "district_id": "its_keputih_harmoni",
+        "name": "ITS Selatan - Keputih & Taman Harmoni",
+        "bbox": (-7.2965, -7.2830, 112.7900, 112.8080),
+        "center": [-7.2900, 112.7990],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 155.0,
+    },
+    {
+        "district_id": "its_arhakim_galaxy",
+        "name": "ITS Barat - Bundaran ITS & Galaxy",
+        "bbox": (-7.2915, -7.2745, 112.7785, 112.7935),
+        "center": [-7.2830, 112.7860],
+        "max_indoor": 9,
+        "max_green": 5,
+        "num_candidates": 3,
+        "min_spacing_m": 155.0,
     },
 ]
 
@@ -234,6 +330,28 @@ def build_district(spec, hubs_gdf, edges_gdf, shaded_keys, thermal_layers):
     used_street_nodes = set()
     idx_counter = 1
 
+    # Add curated campus anchor hubs (e.g. Dept. Teknik Informatika ITS) before OSM hubs.
+    for extra in spec.get("extra_hubs", []):
+        pt_utm = gpd.GeoSeries([Point(extra["lon"], extra["lat"])], crs=WGS84_CRS).to_crs(UTM_CRS).iloc[0]
+        snapped_id, snap_dist = snap_to_street(pt_utm)
+        if snapped_id in used_street_nodes or snap_dist > 250.0:
+            continue
+        used_street_nodes.add(snapped_id)
+        district_nodes.append(
+            {
+                "id": f"N{idx_counter}",
+                "name": extra["name"],
+                "type": extra["type"],
+                "subtype": extra.get("subtype", "landmark"),
+                "lat": round(float(extra["lat"]), 6),
+                "lon": round(float(extra["lon"]), 6),
+                "build_cost": 0.0,
+                "_street_node": snapped_id,
+                "_utm": pt_utm,
+            }
+        )
+        idx_counter += 1
+
     for row, ntype in [(r, "green_hub") for r in green_rows] + [
         (r, "indoor_hub") for r in indoor_rows
     ]:
@@ -325,24 +443,28 @@ def build_district(spec, hubs_gdf, edges_gdf, shaded_keys, thermal_layers):
         for _, pair in incident[:k_neighbors]:
             chosen_pairs.add(pair)
 
-    # Guarantee connectivity of mandatory hubs via minimum-length spanning tree fallback.
-    full_edges = []
-    for (u, v), (dist, _) in pair_paths.items():
-        full_edges.append((dist, u, v))
-    full_edges.sort()
-    parent = {n["id"]: n["id"] for n in district_nodes}
+    # Guarantee connectivity of the mandatory-hub subgraph alone and the full node set.
+    full_edges = sorted((dist, u, v) for (u, v), (dist, _) in pair_paths.items())
+    mandatory_set = {
+        n["id"] for n in district_nodes if n["type"] in ("indoor_hub", "green_hub")
+    }
 
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
+    for subset in (mandatory_set, {n["id"] for n in district_nodes}):
+        parent = {nid: nid for nid in subset}
 
-    for _, u, v in full_edges:
-        ru, rv = find(u), find(v)
-        if ru != rv:
-            parent[rv] = ru
-            chosen_pairs.add((u, v))
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for _, u, v in full_edges:
+            if u not in subset or v not in subset:
+                continue
+            ru, rv = find(u), find(v)
+            if ru != rv:
+                parent[rv] = ru
+                chosen_pairs.add((u, v))
 
     district_edges = []
     node_type_map = {n["id"]: n["type"] for n in district_nodes}
@@ -495,7 +617,7 @@ def main():
 
     for spec in DISTRICT_SPECS:
         build_district(spec, hubs_gdf, edges_gdf, shaded_keys, thermal_layers)
-    print("All 3 districts exported to data/districts/.")
+    print(f"All {len(DISTRICT_SPECS)} districts exported to data/districts/.")
 
 
 if __name__ == "__main__":

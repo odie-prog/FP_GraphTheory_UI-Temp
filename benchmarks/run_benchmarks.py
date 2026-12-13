@@ -1,4 +1,4 @@
-"""Benchmark Kruskal's vs Prim's vs NetworkX across all 3 districts and generate worked_test_cases.md."""
+"""Benchmark Kruskal's vs Prim's vs NetworkX across all districts and generate worked_test_cases.md."""
 
 import json
 import os
@@ -14,8 +14,18 @@ from src.mst_engine import evaluate_player_plan, kruskal_mst, prim_mst
 
 DISTRICTS_DIR = os.path.join(ROOT_DIR, "data", "districts")
 REPORT_PATH = os.path.join(ROOT_DIR, "benchmarks", "worked_test_cases.md")
-DISTRICT_ORDER = ["its_biologi", "tunjungan_genteng", "darmo_bungkul"]
+PRIMARY_DISTRICTS = ["its_biologi", "tunjungan_genteng", "darmo_bungkul"]
 TIMING_REPEATS = 200
+
+
+def discover_districts():
+    found = [
+        d for d in sorted(os.listdir(DISTRICTS_DIR))
+        if os.path.isfile(os.path.join(DISTRICTS_DIR, d, "graph.json"))
+    ]
+    ordered = [d for d in PRIMARY_DISTRICTS if d in found]
+    ordered += [d for d in found if d not in ordered]
+    return ordered
 
 
 def load_graph(district_id):
@@ -65,6 +75,9 @@ def benchmark_district(district_id):
 
     nx_cost, nx_edge_cnt, nx_ms = nx_reference_mst_cost(mandatory_ids, edges)
 
+    assert k_res["is_connected"] and p_res["is_connected"], (
+        f"Disconnected mandatory graph on {district_id}: k={k_res['components']}, p={p_res['components']}"
+    )
     assert abs(k_res["total_cost"] - p_res["total_cost"]) < 1e-6, (
         f"Cost mismatch on {district_id}: Kruskal={k_res['total_cost']} vs Prim={p_res['total_cost']}"
     )
@@ -146,6 +159,17 @@ def run_worked_cases(bench_by_id):
         heat_spike_edges=spiked,
     )
 
+    # Case 5: Pre-shaded (w=0) loops must not penalize the player, while paid loops are flagged.
+    free_edges_2 = [
+        e["id"] for e in g2["edges"]
+        if float(e["weight"]) == 0.0 and e["u"] in mandatory_set_2 and e["v"] in mandatory_set_2
+    ]
+    ev_free_only = evaluate_player_plan(g2, selected_edges=free_edges_2)
+    assert ev_free_only["total_cost"] == 0.0, ev_free_only
+    assert ev_free_only["redundant_cycle_edges"] == [], (
+        f"Free pre-shaded edges should not trigger cycle penalty: {ev_free_only}"
+    )
+
     return {
         "case1_opt": ev_opt,
         "case2_extra_edge": extra_edge,
@@ -158,6 +182,8 @@ def run_worked_cases(bench_by_id):
         "case3_isolated_edges": n1_incident,
         "case4_spiked": spiked,
         "case4_eval": ev_spike,
+        "case5_free_count": len(free_edges_2),
+        "case5_free_eval": ev_free_only,
     }
 
 
@@ -230,6 +256,12 @@ def write_report(results, cases):
         f"  - `is_fully_connected`: `{cases['case4_eval']['is_fully_connected']}`",
         f"  - `efficiency_score`: `{cases['case4_eval']['efficiency_score']:.2f}%`",
         "",
+        "### Case 5: Pre-Shaded (`w = 0`) Free Loop Non-Penalty (`tunjungan_genteng`)",
+        f"- **Input**: Auto-selected all {cases['case5_free_count']} pre-shaded (`w = 0.0`) corridors between mandatory hubs on `tunjungan_genteng` (`Spent: 0.00`).",
+        f"- **Observed Output**:",
+        f"  - `total_cost`: `{cases['case5_free_eval']['total_cost']:.2f}`",
+        f"  - `redundant_cycle_edges`: `{cases['case5_free_eval']['redundant_cycle_edges']}` (free canopy loops are excluded from wasted-budget cycle penalties)",
+        "",
     ]
 
     with open(REPORT_PATH, "w", encoding="utf-8") as f:
@@ -238,7 +270,7 @@ def write_report(results, cases):
 
 
 def main():
-    results = [benchmark_district(did) for did in DISTRICT_ORDER]
+    results = [benchmark_district(did) for did in discover_districts()]
     bench_by_id = {r["district_id"]: r for r in results}
     cases = run_worked_cases(bench_by_id)
     write_report(results, cases)

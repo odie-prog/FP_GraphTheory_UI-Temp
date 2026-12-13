@@ -1,0 +1,16 @@
+id,name,type,subtype,lat,lon,build_cost
+N1,Central Park,green_hub,leisure=park,-7.266373,112.797751,0.0
+N2,Pakuwon City,green_hub,leisure=park,-7.276978,112.803208,0.0
+N3,Red Square,green_hub,leisure=park,-7.276605,112.79388,0.0
+N4,Taman Buah Sutorejo,green_hub,leisure=park,-7.266094,112.795294,0.0
+N5,Park 5,green_hub,leisure=park,-7.279273,112.790418,0.0
+N6,Perpustakaan PPNS,indoor_hub,amenity=library,-7.278916,112.794635,0.0
+N7,Giant,indoor_hub,shop=supermarket,-7.269012,112.796095,0.0
+N8,Laguna,indoor_hub,highway=bus_stop,-7.275351,112.801327,0.0
+N9,Sutorejo Barat,indoor_hub,highway=bus_stop,-7.270842,112.789169,0.0
+N10,Wisma Permai A,indoor_hub,highway=bus_stop,-7.273488,112.797582,0.0
+N11,SAS Cafe & Resto,indoor_hub,amenity=cafe,-7.270183,112.798552,0.0
+N12,Teras Rumah Cafe,indoor_hub,amenity=cafe,-7.273752,112.795489,0.0
+C1,Candidate Pocket Park 1,candidate_park,candidate_very_hot,-7.276997,112.800913,120.0
+C2,Candidate Pocket Park 2,candidate_park,candidate_very_hot,-7.269692,112.790929,120.0
+C3,Candidate Pocket Park 3,candidate_park,candidate_very_hot,-7.271202,112.792973,120.0

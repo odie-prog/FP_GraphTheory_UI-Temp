@@ -14,7 +14,15 @@ if ROOT_DIR not in sys.path:
 from src.mst_engine import evaluate_player_plan
 
 DISTRICTS_DIR = os.path.join(ROOT_DIR, "data", "districts")
+RAW_DATA_DIR = os.path.join(ROOT_DIR, "data", "raw")
 WEB_DIR = os.path.join(ROOT_DIR, "web")
+ASSETS_DIR = os.path.join(ROOT_DIR, "assets")
+
+UHI_LAYERS = {
+    "zones": "uhi_zones_2025_fig2.geojson",
+    "anomaly": "uhi_anomaly_zones_2025_fig4.geojson",
+    "hvi": "hvi_surabaya_2025.geojson",
+}
 
 app = Flask(__name__, static_folder=WEB_DIR, static_url_path="")
 CORS(app)
@@ -38,6 +46,11 @@ def serve_index():
         return send_from_directory(WEB_DIR, "index.html")
     return jsonify({"service": "SejukinSBY API", "endpoints": ["/api/districts", "/api/district/<id>", "/api/evaluate"]})
 
+@app.route("/assets/<path:filename>", methods=["GET"])
+def serve_assets(filename):
+    if not os.path.isdir(ASSETS_DIR):
+        return jsonify({"error": "Assets directory not found."}), 404
+    return send_from_directory(ASSETS_DIR, filename)
 
 @app.route("/api/districts", methods=["GET"])
 def list_districts():
@@ -71,6 +84,42 @@ def get_district(district_id):
     return jsonify(graph)
 
 
+@app.route("/api/uhi-layers", methods=["GET"])
+def list_uhi_layers():
+    layers = []
+    for key, filename in UHI_LAYERS.items():
+        path = os.path.join(RAW_DATA_DIR, filename)
+        if not os.path.isfile(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            fc = json.load(f)
+        features = fc.get("features", [])
+        prop_keys = sorted(
+            {k for feat in features for k in (feat.get("properties") or {}).keys()}
+        )
+        layers.append(
+            {
+                "layer": key,
+                "filename": filename,
+                "endpoint": f"/api/uhi-layer/{key}",
+                "feature_count": len(features),
+                "properties": prop_keys,
+            }
+        )
+    return jsonify(layers)
+
+
+@app.route("/api/uhi-layer/<layer_name>", methods=["GET"])
+def get_uhi_layer(layer_name):
+    filename = UHI_LAYERS.get(layer_name)
+    if not filename:
+        return jsonify({"error": f"Unknown UHI layer: {layer_name}"}), 404
+    path = os.path.join(RAW_DATA_DIR, filename)
+    if not os.path.isfile(path):
+        return jsonify({"error": f"UHI layer file not found: {filename}"}), 404
+    return send_from_directory(RAW_DATA_DIR, filename, mimetype="application/geo+json")
+
+
 @app.route("/api/evaluate", methods=["POST"])
 def evaluate():
     payload = request.get_json(silent=True)
@@ -81,9 +130,13 @@ def evaluate():
     graph = _load_district(district_id)
     if graph is None:
         return jsonify({"error": f"Unknown district: {district_id}"}), 404
-
+    
+    eval_graph = dict(graph)
+    if "budget_limit" in payload and payload["budget_limit"] is not None:
+        eval_graph["budget_limit"] = payload["budget_limit"]
+    
     result = evaluate_player_plan(
-        graph=graph,
+        graph=eval_graph,
         selected_edges=payload.get("selected_edges", []),
         activated_parks=payload.get("activated_parks", []),
         blocked_edges=payload.get("blocked_edges", []),
