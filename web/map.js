@@ -1,8 +1,11 @@
 (() => {
+  const COST_UNIT = 'pts';
+
   const state = {
     districtId: 'its_biologi',
     district: null,
     mode: 'walkways', // 'parks' | 'walkways'
+    uhiLayerType: 'zones', // 'zones' | 'hvi' | 'anomaly'
     eventActive: false,
     blockMode: false,
     budgetPlanEnabled: true,
@@ -30,7 +33,11 @@
     zoomControl: true,
     attributionControl: false
   }).setView([-7.283, 112.7965], 15);
-  
+
+  map.createPane('uhiHeatPane');
+  map.getPane('uhiHeatPane').style.zIndex = 350;
+  map.getPane('uhiHeatPane').style.pointerEvents = 'none';
+
   const osmTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors'
@@ -42,6 +49,8 @@
   });
 
   // Clean pastel canvas base (no external tile 403 issues); toggle UHI Heat Layer for raster overlay
+  const uhiLayerGroup = L.layerGroup().addTo(map);
+  const uhiCache = {};
   const edgeLayerGroup = L.layerGroup().addTo(map);
   const mstLayerGroup = L.layerGroup().addTo(map);
   const nodeLayerGroup = L.layerGroup().addTo(map);
@@ -55,6 +64,7 @@
   const customBudgetBox = document.getElementById('customBudgetBox');
   const customBudgetInput = document.getElementById('customBudgetInput');
   const heatOverlayToggle = document.getElementById('heatOverlayToggle');
+  const uhiLayerSelect = document.getElementById('uhiLayerSelect');
   const resetBtn = document.getElementById('resetBtn');
   const mstBtn = document.getElementById('mstBtn');
 
@@ -63,6 +73,20 @@
   const spentText = document.getElementById('spentText');
   const statusText = document.getElementById('statusText');
   const scoreText = document.getElementById('scoreText');
+
+  function formatCost(value) {
+    const num = Number(value);
+    if (value === null || value === undefined || Number.isNaN(num)) {
+      return '-';
+    }
+    return `${num.toFixed(2)} ${COST_UNIT}`;
+  }
+
+  function getShortParkLabel(node, fallbackIndex) {
+    if (node.code) return String(node.code).toUpperCase();
+    const match = String(node.id || node.name || '').match(/\bC\d+\b/i);
+    return match ? match[0].toUpperCase() : `C${fallbackIndex + 1}`;
+  }
 
   function getActiveBudgetLimit() {
     if (!state.budgetPlanEnabled) return null;
@@ -104,15 +128,18 @@
     return baseW;
   }
 
-  function getEdgeStyle(edge, isBuilt, isBlocked, isSpiked) {
+  function getEdgeStyle(edge, isBuilt, isBlocked, isSpiked, isRedundant) {
     if (isBlocked) {
       return { color: '#8b1e24', weight: 4.5, opacity: 0.9, dashArray: '6, 6' };
     }
-    if (isBuilt) {
-      return { color: '#2b6cb0', weight: 5, opacity: 0.95, dashArray: null };
+    if (isRedundant) {
+      return { color: '#b81d74', weight: 5.5, opacity: 0.96, dashArray: '7, 5' };
     }
     if (edge.pre_shaded || Number(edge.weight) === 0) {
-      return { color: '#1f8a52', weight: 3.5, opacity: 0.85, dashArray: null };
+      return { color: '#1f8a52', weight: 3.8, opacity: 0.88, dashArray: null };
+    }
+    if (isBuilt) {
+      return { color: '#e07a22', weight: 5, opacity: 0.95, dashArray: null };
     }
     if (edge.heat_zone === 'very_hot' || isSpiked) {
       return { color: '#df4747', weight: 3, opacity: 0.75, dashArray: null };
@@ -161,6 +188,7 @@
 
     const nodeById = Object.fromEntries((state.district.nodes || []).map((n) => [n.id, n]));
     const mstSet = new Set(state.evalResult.optimal_mst_edges || []);
+    const cycleSet = new Set(state.evalResult.redundant_cycle_edges || []);
     const spikeSet = new Set(getHeatSpikeEdgeIds());
 
     for (const edge of state.district.edges || []) {
@@ -170,12 +198,19 @@
       const isBuilt = state.builtEdges.has(edge.id);
       const isBlocked = state.blockedEdges.has(edge.id);
       const isSpiked = spikeSet.has(edge.id);
+      const isRedundant = cycleSet.has(edge.id);
       const effWeight = getEffectiveWeight(edge, spikeSet);
 
-      const poly = L.polyline(latLngs, getEdgeStyle(edge, isBuilt, isBlocked, isSpiked));
+      const poly = L.polyline(
+        latLngs,
+        getEdgeStyle(edge, isBuilt, isBlocked, isSpiked, isRedundant)
+      );
 
-      poly.bindTooltip(`${edge.id}: w = ${effWeight}`, {
+      const roadName = edge.name || edge.id;
+      const cycleNote = isRedundant ? ' [Redundant Loop! Click to Undo]' : '';
+      poly.bindTooltip(`${roadName} / Cost: ${formatCost(effWeight)}${cycleNote}`, {
         direction: 'center',
+        sticky: true,
         className: 'edge-weight-label'
       });
 
@@ -214,19 +249,45 @@
       }
     }
 
+    let parkIndex = 0;
     for (const node of state.district.nodes || []) {
       const isActivatedPark = node.type === 'candidate_park' && state.activeParks.has(node.id);
 
       if (node.type === 'candidate_park') {
+        const shortLabel = getShortParkLabel(node, parkIndex++);
+        const fullName = node.name || node.id;
+        const costFormatted = formatCost(node.build_cost ?? 0);
+
         const marker = L.marker([node.lat, node.lon], {
           icon: createStarIcon(isActivatedPark)
         });
 
-        marker.bindTooltip(`${node.id} ${node.name} (${node.build_cost})`, {
+        marker.bindTooltip(shortLabel, {
           permanent: true,
           direction: 'bottom',
           offset: [0, 8],
           className: 'node-name-label'
+        });
+
+        marker.on('mouseover', () => {
+          marker.unbindTooltip();
+          marker.bindTooltip(`${fullName} (${shortLabel}) / Cost: ${costFormatted}`, {
+            permanent: false,
+            direction: 'top',
+            offset: [0, -10],
+            className: 'node-name-label'
+          }).openTooltip();
+        });
+
+        marker.on('mouseout', () => {
+          marker.closeTooltip();
+          marker.unbindTooltip();
+          marker.bindTooltip(shortLabel, {
+            permanent: true,
+            direction: 'bottom',
+            offset: [0, 8],
+            className: 'node-name-label'
+          });
         });
 
         marker.on('click', () => {
@@ -250,7 +311,7 @@
           fillOpacity: 0.95
         });
 
-        circle.bindTooltip(`${node.id}: ${node.name}`, {
+        circle.bindTooltip(`${node.name || node.id} (${node.id})`, {
           direction: 'bottom',
           offset: [0, 8],
           className: 'node-name-label'
@@ -267,15 +328,15 @@
     const optCost = Number(res.optimal_mst_cost ?? state.district?.optimal_mst_cost ?? 0);
     const limit = getActiveBudgetLimit();
 
-    spentText.textContent = spent.toFixed(2);
-    optimalText.textContent = optCost.toFixed(2);
+    spentText.textContent = formatCost(spent);
+    optimalText.textContent = formatCost(optCost);
 
     budgetText.classList.remove('over-budget');
     if (!state.budgetPlanEnabled || limit === null) {
       budgetText.textContent = '-';
     } else {
       const remaining = Number((limit - spent).toFixed(2));
-      budgetText.textContent = `${remaining} / ${limit}`;
+      budgetText.textContent = `${formatCost(remaining)} / ${formatCost(limit)}`;
       if (remaining < 0) {
         budgetText.classList.add('over-budget');
       }
@@ -287,11 +348,65 @@
 
     const cycleNote =
       res.redundant_cycle_edges && res.redundant_cycle_edges.length > 0
-        ? ` | Cycles: ${res.redundant_cycle_edges.length}`
+        ? ` | Cycles: ${res.redundant_cycle_edges.length} (${res.redundant_cycle_edges.join(', ')})`
         : '';
 
     statusText.textContent = `${connText}${cycleNote}`;
     scoreText.textContent = `${Number(res.efficiency_score ?? 0).toFixed(0)}%`;
+  }
+
+  function getUhiFeatureStyle(feature, layerType) {
+    const props = feature?.properties || {};
+    let fillColor = '#f6ad55';
+
+    // Color by HVI class/score when present
+    if (props.kelas) {
+      const kelas = String(props.kelas).toUpperCase();
+      if (kelas === 'SIAGA' || kelas === 'HIGH' || kelas === 'VERY_HOT') {
+        fillColor = '#e53e3e';
+      } else if (kelas === 'WASPADA' || kelas === 'MODERATE') {
+        fillColor = '#ed8936';
+      } else {
+        fillColor = '#68d391';
+      }
+    } else if (typeof props.hvi === 'number') {
+      fillColor = props.hvi >= 55 ? '#e53e3e' : props.hvi >= 45 ? '#ed8936' : '#68d391';
+    } else if (layerType === 'anomaly') {
+      fillColor = '#d53f8c';
+    } else if (layerType === 'zones') {
+      fillColor = '#dd6b20';
+    }
+
+    return {
+      pane: 'uhiHeatPane',
+      color: '#2d3748',
+      weight: 1,
+      opacity: 0.45,
+      fillColor,
+      fillOpacity: 0.32,
+      interactive: false // Ensures clicks pass through to road polylines
+    };
+  }
+
+  async function syncUhiOverlay() {
+    uhiLayerGroup.clearLayers();
+    if (!state.showHeatOverlay) return;
+
+    const layerKey = state.uhiLayerType;
+    if (!uhiCache[layerKey]) {
+      uhiCache[layerKey] = await ApiClient.loadUhiLayer(layerKey);
+    }
+
+    const geoJsonData = uhiCache[layerKey];
+    if (!geoJsonData) return;
+
+    const geoLayer = L.geoJSON(geoJsonData, {
+      pane: 'uhiHeatPane',
+      interactive: false,
+      style: (feature) => getUhiFeatureStyle(feature, layerKey)
+    });
+
+    geoLayer.addTo(uhiLayerGroup);
   }
 
   async function toggleHeatOverlay(enabled) {
@@ -308,6 +423,27 @@
     }
   }
 
+  async function initZones() {
+    try {
+      const districts = await ApiClient.listDistricts();
+      if (Array.isArray(districts) && districts.length > 0) {
+        const currentValue = zoneSelect.value || state.districtId;
+        zoneSelect.innerHTML = '';
+        for (const d of districts) {
+          const opt = document.createElement('option');
+          opt.value = d.district_id;
+          opt.textContent = d.name || d.district_id;
+          zoneSelect.appendChild(opt);
+        }
+        const hasCurrent = districts.some((d) => d.district_id === currentValue);
+        zoneSelect.value = hasCurrent ? currentValue : districts[0].district_id;
+        state.districtId = zoneSelect.value;
+      }
+    } catch {
+      // Keep fallback options already present in #zoneSelect
+    }
+  }
+
   async function loadDistrict(districtId) {
     state.districtId = districtId;
     state.activeParks.clear();
@@ -321,7 +457,10 @@
     state.district = await ApiClient.loadDistrict(districtId);
 
     if (customBudgetInput) {
-      customBudgetInput.value = state.district.budget_limit ?? '';
+      customBudgetInput.value =
+        state.district.budget_limit !== null && state.district.budget_limit !== undefined
+          ? Number(state.district.budget_limit).toFixed(2)
+          : '';
     }
 
     // Pre-select pre-shaded (w = 0) corridors initially
@@ -373,10 +512,19 @@
     });
   }
 
-  heatOverlayToggle.addEventListener('change', (e) => {
+  heatOverlayToggle.addEventListener('change', async (e) => {
     state.showHeatOverlay = e.target.checked;
-    toggleHeatOverlay(state.showHeatOverlay);
+    await syncUhiOverlay();
   });
+
+  if (uhiLayerSelect) {
+    uhiLayerSelect.addEventListener('change', async (e) => {
+      state.uhiLayerType = e.target.value;
+      if (state.showHeatOverlay) {
+        await syncUhiOverlay();
+      }
+    });
+  }
 
   mstBtn.addEventListener('click', () => {
     state.showOptimalMst = !state.showOptimalMst;
@@ -386,5 +534,8 @@
 
   resetBtn.addEventListener('click', () => loadDistrict(state.districtId));
 
-  loadDistrict(state.districtId);
+  (async () => {
+    await initZones();
+    await loadDistrict(state.districtId);
+  })();
 })();
