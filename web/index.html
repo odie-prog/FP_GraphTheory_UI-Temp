@@ -35,9 +35,18 @@
           <span class="bracket">[</span>
           <select id="zoneSelect" aria-label="Select Surabaya District">
             <option value="its_biologi" selected>Kampus ITS - Dept. Biologi</option>
-            <option value="tunjungan_genteng">Tunjungan - Genteng CBD</option>
+			<option value="its_keputih_harmoni">ITS - Keputih - Taman Harmoni</option>
+			<option value="its_informatika">Kampus ITS - Informatika</option>
+			<option value="its_pens_sutorejo">ITS - PENS - Sutorejo</option>
+			<option value="pakuwon_mulyorejo">Pakuwon City - Mulyorejo</option>
+			<option value="its_arhakim_galaxy">ITS - A.R. Hakim - Galaxy</option>
+			<option value="kedung_baruk_rungkut">Kedung Baruk - Rungkut</option>
+			<option value="wonokromo_royal">Wonokromo - Royal Plaza</option>
+            <option value="tunjungan_genteng">Tunjungan - Genteng</option>
             <option value="darmo_bungkul">Darmo - Taman Bungkul</option>
+			<option value="gubeng_unair">Gubeng - Unair</option>
           </select>
+		  <span class="zone-arrow" aria-hidden="true">▾</select>
           <span class="bracket">]</span>
         </div>
       </div>
@@ -100,6 +109,15 @@
             <span class="box"></span>
             <span class="label-text">UHI Heat Layer</span>
           </label>
+		  
+		  <div id="uhiLayerPicker" class="budget-input-row">
+			<label for="uhiLayerSelect" class="budget-mini-label">Layer:</label>
+			<select id="uhiLayerSelect" aria-label="Select UHI GeoJSON Layer">
+			  <option value="zones" selected>UHI Zones</option>
+			  <option value="hvi">HVI Surabaya</option>
+			  <option value="anomaly">UHI Anomalies </option>
+			</select>
+		  </div>
         </section>
 
         <div class="action-buttons">
