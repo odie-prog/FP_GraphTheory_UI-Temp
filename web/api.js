@@ -171,20 +171,11 @@ const ApiClient = {
     }
   },
 
-  async loadHeatExtent() {
-    try {
-      const res = await fetch('/assets/sby_thermo_extent.json');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const extent = await res.json();
-      return {
-        imageUrl: '/assets/surabaya_heat_overlay.png',
-        bounds: extent.bounds || [
-          [-7.35, 112.65],
-          [-7.18, 112.83]
-        ]
-      };
-    } catch {
-      return null;
-    }
+  async loadUhiLayer(layerName = 'zones') {
+  const res = await fetch(`/api/uhi-layer/${encodeURIComponent(layerName)}`);
+  if (!res.ok) {
+    throw new Error(`Failed to load UHI layer (${layerName}): HTTP ${res.status}`);
   }
+  return await res.json();
+ }
 };
